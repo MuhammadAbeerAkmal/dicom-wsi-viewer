@@ -1,8 +1,11 @@
 import { readHeader, summariseHeader } from "./dicom.js";
 import { listSlideFiles } from "./s3.js";
+import type { PixelData } from "./pixel-data.js";
 
-// What one file's header says (the shape summariseHeader returns).
-export type FileInfo = ReturnType<typeof summariseHeader>;
+// What one file's header says, plus where its pixel data starts
+export type FileInfo = ReturnType<typeof summariseHeader> & {
+  pixelData: PixelData | null;
+};
 
 // A slide, ready for the viewer.
 export type Slide = {
@@ -35,7 +38,8 @@ async function loadSlide(id: string): Promise<Slide | null> {
   const files = await Promise.all(
     keys.map(async (key) => {
       try {
-        return summariseHeader(key, await readHeader(key));
+        const { header, pixelData } = await readHeader(key);
+        return { ...summariseHeader(key, header), pixelData };
       } catch (error) {
         slide.unreadable.push({
           key,

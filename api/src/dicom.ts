@@ -1,5 +1,6 @@
 import dcmjs from "dcmjs";
 import { readRange } from "./s3.js";
+import { findPixelData, type PixelData } from "./pixel-data.js";
 
 // (7FE0,0010) Pixel Data: where the header ends and the tiles start
 const PIXEL_DATA = "7FE00010";
@@ -13,7 +14,9 @@ export type Header = Record<string, any>;
 
 // Read a DICOM header from S3 without downloading the whole file
 // Start with the first 64 KB. If the header doesn't fit, read 4x more and try again
-export async function readHeader(key: string): Promise<Header> {
+export async function readHeader(
+  key: string,
+): Promise<{ header: Header; pixelData: PixelData | null }> {
   let size = FIRST_READ;
 
   while (true) {
@@ -31,10 +34,16 @@ export async function readHeader(key: string): Promise<Header> {
       if (PIXEL_DATA in message.dict || wholeFile) {
         const { naturalizeDataset } = dcmjs.data.DicomMetaDictionary;
         // meta = the file's first part (e.g. Transfer Syntax), dict = the main header
-        return {
+        const header = {
           ...naturalizeDataset(message.meta),
           ...naturalizeDataset(message.dict),
         };
+        // null for files without pixel data, e.g. DICOMDIR
+        const pixelData =
+          PIXEL_DATA in message.dict
+            ? findPixelData(bytes, header.TransferSyntaxUID)
+            : null;
+        return { header, pixelData };
       }
     } catch {
       if (wholeFile) {
