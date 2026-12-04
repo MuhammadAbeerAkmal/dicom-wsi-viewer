@@ -1,6 +1,6 @@
-import { firstItem, readHeader, type Header } from "./dicom.js";
+import { firstItem, readHeader, type Header } from "./header.js";
 import { ITEM, ITEM_GROUP, type PixelData } from "./pixel-data.js";
-import { readRange } from "./s3.js";
+import { readRange } from "../storage/s3.js";
 
 // Where one frame (tile) is in the file: its first byte and its size
 export type Frame = { start: number; length: number };

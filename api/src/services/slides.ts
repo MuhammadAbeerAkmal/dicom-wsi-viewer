@@ -1,6 +1,6 @@
-import { readHeader, summariseHeader } from "./dicom.js";
-import { listSlideFiles } from "./s3.js";
-import type { PixelData } from "./pixel-data.js";
+import { readHeader, summariseHeader } from "../dicom/header.js";
+import { listSlideFiles } from "../storage/s3.js";
+import type { PixelData } from "../dicom/pixel-data.js";
 
 // What one file's header says, plus where its pixel data starts
 export type FileInfo = ReturnType<typeof summariseHeader> & {

@@ -1,5 +1,5 @@
 import dcmjs from "dcmjs";
-import { readRange } from "./s3.js";
+import { readRange } from "../storage/s3.js";
 import { findPixelData, type PixelData } from "./pixel-data.js";
 
 // (7FE0,0010) Pixel Data: where the header ends and the tiles start
