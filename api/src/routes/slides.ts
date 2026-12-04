@@ -2,6 +2,7 @@ import { Router, type Response } from "express";
 import { frameAt, getFrameIndex, type Frame } from "../dicom/frames.js";
 import { getSlide, type FileInfo } from "../services/slides.js";
 import { listSlideIds, readRange } from "../storage/s3.js";
+import { canShow, toJpeg } from "../images/jpeg.js";
 
 // All /api/slides/... addresses. server.ts mounts this under /api/slides
 export const slidesRouter = Router();
@@ -59,17 +60,18 @@ async function getLevel(
   return slide?.levels[Number(level)];
 }
 
-// Send one frame exactly as the scanner stored it
+// Send one frame as a JPEG picture
 async function sendFrame(res: Response, level: FileInfo, frame: Frame | null) {
   if (!frame) {
     res.status(404).json({ error: "tile not found" });
     return;
   }
-  // Browsers can show JPEG directly; other formats need converting
-  if (level.compression !== "jpeg") {
+  if (!canShow(level)) {
     res
       .status(501)
-      .json({ error: `${level.compression} tiles are not supported yet` });
+      .json({
+        error: `${level.compression} ${level.photometric ?? ""} tiles are not supported`,
+      });
     return;
   }
   const { bytes } = await readRange(
@@ -77,7 +79,8 @@ async function sendFrame(res: Response, level: FileInfo, frame: Frame | null) {
     frame.start,
     frame.start + frame.length - 1,
   );
+  const jpeg = await toJpeg(bytes, level);
   // Tiles never change, so browsers may keep them for a day
   res.set("Cache-Control", "public, max-age=86400");
-  res.type("image/jpeg").send(Buffer.from(bytes));
+  res.type("image/jpeg").send(Buffer.from(jpeg));
 }

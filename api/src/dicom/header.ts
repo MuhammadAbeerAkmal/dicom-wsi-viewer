@@ -95,6 +95,7 @@ export function summariseHeader(key: string, header: Header) {
     compression:
       COMPRESSION[header.TransferSyntaxUID] ??
       `unknown (${header.TransferSyntaxUID})`,
+    photometric: header.PhotometricInterpretation ?? null,
     tiling: header.DimensionOrganizationType ?? null,
     pixelSpacingMm: toNumber(Array.isArray(spacing) ? spacing[0] : spacing),
   };
