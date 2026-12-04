@@ -1,0 +1,15 @@
+# Test slides used by the viewer.
+#
+# Source:       https://openslide.cs.cmu.edu/download/openslide-testdata/DICOM/
+# Fingerprints: copied from the publisher's official list:
+#               https://openslide.cs.cmu.edu/download/openslide-testdata/DICOM/index.yaml
+#               The seed script checks every download against these values.
+# Licence:      CC0-1.0, except JP2K-33003-1-v2 ("distributable").
+#
+# Format:       <name> <sha256 of name.zip>
+
+3DHISTECH-1 f7306843363c08ab86539f52acbe492917c440df50231d06b9b2e1657ac9e6a8
+CMU-1-JP2K-33005-v2 c43d3ae4f5f14cf801ff4178825b4450dcaa8270d8ee1e574efef3140264fb7a
+Hamamatsu-2 4e5eb397622044167b83b33bd047ded1ea7e35f08146893948d4b1a79dced470
+JP2K-33003-1-v2 e298c9f75656836c540022748b3d729c1488fca620f069fc0bb3886b82e34143
+Leica-4 71bd6db778d8565b28aa358d1abce0c55985c149183630c2ed31d1f8757185bb

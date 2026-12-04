@@ -1,0 +1,85 @@
+import { readHeader, summariseHeader } from "./dicom.js";
+import { listSlideFiles } from "./s3.js";
+
+// What one file's header says (the shape summariseHeader returns).
+export type FileInfo = ReturnType<typeof summariseHeader>;
+
+// A slide, ready for the viewer.
+export type Slide = {
+  id: string;
+  levels: FileInfo[]; // zoom levels, most detailed first: the pyramid
+  extras: FileInfo[]; // label, overview, thumbnail
+  other: string[]; // files we don't use, e.g. DICOMDIR or LOCALIZER images
+  unreadable: { key: string; error: string }[]; // files that couldn't be read
+};
+
+const EXTRA_TYPES = ["LABEL", "OVERVIEW", "THUMBNAIL"];
+
+// Read all headers of a slide and sort the files into a pyramid
+// Returns null if the slide doesn't exist
+async function loadSlide(id: string): Promise<Slide | null> {
+  const keys = await listSlideFiles(id);
+  if (keys.length === 0) {
+    return null;
+  }
+
+  const slide: Slide = {
+    id,
+    levels: [],
+    extras: [],
+    other: [],
+    unreadable: [],
+  };
+
+  // Read all headers at the same time
+  const files = await Promise.all(
+    keys.map(async (key) => {
+      try {
+        return summariseHeader(key, await readHeader(key));
+      } catch (error) {
+        slide.unreadable.push({
+          key,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return null;
+      }
+    }),
+  );
+
+  // Sort each file into its group
+  for (const file of files) {
+    if (file === null) {
+      continue;
+    }
+    if (file.imageType === "VOLUME" && file.width && file.height) {
+      slide.levels.push(file);
+    } else if (EXTRA_TYPES.includes(file.imageType ?? "")) {
+      slide.extras.push(file);
+    } else {
+      slide.other.push(file.key);
+    }
+  }
+
+  // Biggest level first: level 0 = full detail
+  slide.levels.sort(
+    (a, b) =>
+      (b.width ?? 0) * (b.height ?? 0) - (a.width ?? 0) * (a.height ?? 0),
+  );
+  return slide;
+}
+
+// Headers never change, so each slide is loaded once and then remembered
+const cache = new Map<string, Promise<Slide | null>>();
+
+export function getSlide(id: string): Promise<Slide | null> {
+  let slide = cache.get(id);
+  if (!slide) {
+    slide = loadSlide(id);
+    cache.set(id, slide);
+    // Don't remember failures (e.g. storage was down) or missing slides: try again next time
+    slide
+      .then((result) => result ?? cache.delete(id))
+      .catch(() => cache.delete(id));
+  }
+  return slide;
+}

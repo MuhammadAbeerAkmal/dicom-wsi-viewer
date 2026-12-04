@@ -1,0 +1,50 @@
+# Local development stack for the DICOM WSI viewer
+# Start: docker compose up -d     Stop: docker compose down
+
+services:
+  storage:
+    # S3-compatible object storage. Pinned version for reproducible runs
+    image: chrislusf/seaweedfs:4.56
+    command: server -dir=/data -s3
+    environment:
+      # S3 login. Values come from .env, or fall back to dev defaults.
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-wsi-viewer-dev}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-wsi-viewer-dev-secret}
+    ports:
+      # Bound to 127.0.0.1: reachable only from this computer
+      # Containers in this project don't need these; they use storage:8333
+      - "127.0.0.1:8333:8333" # S3 API, for tools on this computer (e.g. aws-cli)
+      - "127.0.0.1:8888:8888" # file browser (development only)
+    volumes:
+      - storage-data:/data # slides survive container restarts
+
+  seed:
+    # One-off job: downloads the test slides and uploads them to storage
+    build: ./scripts
+    depends_on:
+      - storage
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-wsi-viewer-dev}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-wsi-viewer-dev-secret}
+      AWS_DEFAULT_REGION: eu-central-1
+      AWS_ENDPOINT_URL: http://storage:8333
+      S3_BUCKET: slides
+    volumes:
+      - ./data/slides:/data/slides # downloaded slides are kept on disk
+    restart: "no"
+
+  api:
+    # Reads slide metadata (and later tiles) from storage
+    build: ./api
+    depends_on:
+      - storage
+    environment:
+      S3_ENDPOINT: http://storage:8333
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-wsi-viewer-dev}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-wsi-viewer-dev-secret}
+      S3_BUCKET: slides
+    ports:
+      - "127.0.0.1:3000:3000" 
+
+volumes:
+  storage-data:
