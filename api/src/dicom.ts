@@ -68,7 +68,7 @@ const COMPRESSION: Record<string, string> = {
 };
 
 // A sequence with one item may come back as a list or as the item itself
-function firstItem(value: any) {
+export function firstItem(value: any) {
   return Array.isArray(value) ? value[0] : value;
 }
 

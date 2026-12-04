@@ -6,9 +6,10 @@
 
 const FIRST_LABEL = 132; // after the 128-byte preamble and "DICM"
 const META_GROUP = 0x0002; // the file meta information, always with types
-const ITEM_GROUP = 0xfffe; // items and end markers, never with types
+export const ITEM_GROUP = 0xfffe; // items and end markers, never with types
+export const ITEM = 0xe000; // (FFFE,E000) starts an item
 const ITEM_END = 0xe00d; // (FFFE,E00D) ends an item
-const SEQUENCE_END = 0xe0dd; // (FFFE,E0DD) ends a sequence
+export const SEQUENCE_END = 0xe0dd; // (FFFE,E0DD) ends a sequence
 const PIXEL_DATA = { group: 0x7fe0, element: 0x0010 }; // (7FE0,0010)
 const UNDEFINED_LENGTH = 0xffffffff; // "length not written, look for the end marker"
 const IMPLICIT_VR = "1.2.840.10008.1.2"; // the only transfer syntax without types in labels
