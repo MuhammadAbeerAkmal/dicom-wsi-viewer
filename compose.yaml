@@ -45,6 +45,14 @@ services:
       S3_BUCKET: slides
     ports:
       - "127.0.0.1:3000:3000" 
+      
+  web:
+    # The viewer: nginx serves the built React app and passes /api on to the api
+    build: ./web
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:8080:8080"
 
 volumes:
   storage-data:
