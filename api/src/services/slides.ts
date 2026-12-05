@@ -65,11 +65,14 @@ async function loadSlide(id: string): Promise<Slide | null> {
     }
   }
 
-  // Biggest level first: level 0 = full detail
-  // Widest level first: level 0 = full detail
-  volumes.sort((a, b) => (b.width ?? 0) - (a.width ?? 0));
-  // Keep one file per width. Several files can share a size (e.g. focal planes),
-  // but the viewer needs each zoom level to be smaller than the one before
+  // Widest level first: level 0 = full detail. Files of the same width are
+  // sorted by name, so the same one is chosen every time
+  volumes.sort(
+    (a, b) => (b.width ?? 0) - (a.width ?? 0) || a.key.localeCompare(b.key),
+  );
+  // Keep one file per width. Several files can share a size (e.g. focal planes;
+  // choosing between them isn't supported yet), but the viewer needs each
+  // zoom level to be smaller than the one before
   for (const file of volumes) {
     if (file.width === slide.levels.at(-1)?.width) {
       slide.other.push(file.key);

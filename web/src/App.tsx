@@ -52,6 +52,7 @@ export default function App() {
       </nav>
       <main className="main">
         {error && <p className="error">{error}</p>}
+        {loadingId && <p>Opening {loadingId}…</p>}
         {!loadingId && !error && slide && slide.levels.length === 0 && (
           <p>{slide.id} has no zoom levels that can be shown.</p>
         )}

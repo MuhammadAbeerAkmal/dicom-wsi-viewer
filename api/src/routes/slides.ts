@@ -73,17 +73,10 @@ async function findLevel(
 }
 
 // Send one frame as a JPEG picture
-// Send one frame as a JPEG picture
 async function sendFrame(res: Response, level: FileInfo, frame: Frame | null) {
   // An empty frame would ask S3 for an invalid range, which can return the whole file
   if (!frame || frame.length === 0) {
     res.status(404).json({ error: "tile not found" });
-    return;
-  }
-  if (!canShow(level)) {
-    res.status(501).json({
-      error: `${level.compression} ${level.photometric ?? ""} tiles are not supported`,
-    });
     return;
   }
   const { bytes } = await readRange(
