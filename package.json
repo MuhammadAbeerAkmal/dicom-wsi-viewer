@@ -1,0 +1,9 @@
+{
+  "name": "dicom-wsi-viewer",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "dev": "pnpm --parallel --recursive dev",
+    "build": "pnpm --recursive build"
+  }
+}

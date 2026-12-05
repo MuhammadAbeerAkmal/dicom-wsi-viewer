@@ -33,7 +33,10 @@ services:
     restart: "no"
   api:
     # Reads slides from storage and serves their tiles
-    build: ./api
+    build:
+      # From the repo root, where the shared pnpm lock file is
+      context: .
+      dockerfile: api/Dockerfile
     # A tiny init process, so "docker compose stop" ends the api at once, not after 10 s
     init: true
     depends_on:
@@ -48,7 +51,10 @@ services:
       - "127.0.0.1:3000:3000"
   web:
     # The viewer: nginx serves the built React app and passes /api on to the api
-    build: ./web
+    build:
+      # From the repo root, where the shared pnpm lock file is
+      context: .
+      dockerfile: web/Dockerfile
     depends_on:
       - api
     ports:

@@ -1,0 +1,7 @@
+# Docker builds start from the repo root (for the shared lock file),
+# so keep big and local-only folders out of what Docker copies in
+**/node_modules
+**/dist
+data
+.env
+.git

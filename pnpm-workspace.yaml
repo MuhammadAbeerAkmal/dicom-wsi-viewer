@@ -1,0 +1,15 @@
+# The two apps in this repo. One "pnpm install" at the root installs both
+packages:
+  - api
+  - web
+
+# Versions shared by both apps, written once here. package.json files say "catalog:"
+catalog:
+  "@types/node": ^24.19.4
+  typescript: ~7.0.2
+
+# Libraries may run install scripts only when allowed here (a pnpm safety feature).
+# esbuild's script checks its program file; core-js-pure's only prints an advert
+allowBuilds:
+  core-js-pure: false
+  esbuild: true
