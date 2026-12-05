@@ -64,3 +64,9 @@ body,
 .error {
   color: #c0392b;
 }
+
+/* The slide fills the whole right column */
+.viewer {
+  position: absolute;
+  inset: 0;
+}

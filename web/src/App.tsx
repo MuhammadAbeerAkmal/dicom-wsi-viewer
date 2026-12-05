@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getSlide, listSlides, type Slide } from "./api";
+import SlideViewer from "./SlideViewer";
 
 // The whole viewer page: a slide menu on the left, the chosen slide on the right
 export default function App() {
@@ -49,12 +50,7 @@ export default function App() {
       <main className="main">
         {error && <p className="error">{error}</p>}
         {loadingId && <p>Opening {loadingId}…</p>}
-        {!loadingId && slide && (
-          <p>
-            {slide.id}: {slide.levels.length} zoom levels, the most detailed is{" "}
-            {slide.levels[0].width} × {slide.levels[0].height} pixels
-          </p>
-        )}
+        {!loadingId && !error && slide && <SlideViewer slide={slide} />}
         {!loadingId && !slide && !error && <p>Choose a slide on the left.</p>}
       </main>
     </div>
