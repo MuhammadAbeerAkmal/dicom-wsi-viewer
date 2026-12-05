@@ -70,3 +70,16 @@ body,
   position: absolute;
   inset: 0;
 }
+
+/* The overview goes to the bottom right, so it does not cover the scale bar */
+.viewer .ol-overviewmap {
+  left: auto;
+  right: 8px;
+  bottom: 8px;
+}
+
+/* SlideViewer.tsx sets the size, in the shape of the slide */
+.viewer .ol-overviewmap .ol-overviewmap-map {
+  width: var(--overview-width);
+  height: var(--overview-height);
+}
