@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getSlide, listSlides, type Slide } from "./api";
 import SlideViewer from "./SlideViewer";
 
@@ -8,6 +8,7 @@ export default function App() {
   const [slide, setSlide] = useState<Slide | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const latestId = useRef<string | null>(null);
 
   // Once, when the page opens: ask the api which slides exist
   useEffect(() => {
@@ -18,14 +19,16 @@ export default function App() {
 
   // When a slide is clicked: ask the api for its zoom levels
   async function openSlide(id: string) {
+    latestId.current = id;
     setLoadingId(id);
     setError(null);
     try {
-      setSlide(await getSlide(id));
+      const result = await getSlide(id);
+      if (latestId.current === id) setSlide(result);
     } catch (reason) {
-      setError(String(reason));
+      if (latestId.current === id) setError(String(reason));
     } finally {
-      setLoadingId(null);
+      if (latestId.current === id) setLoadingId(null);
     }
   }
 
@@ -49,8 +52,12 @@ export default function App() {
       </nav>
       <main className="main">
         {error && <p className="error">{error}</p>}
-        {loadingId && <p>Opening {loadingId}…</p>}
-        {!loadingId && !error && slide && <SlideViewer slide={slide} />}
+        {!loadingId && !error && slide && slide.levels.length === 0 && (
+          <p>{slide.id} has no zoom levels that can be shown.</p>
+        )}
+        {!loadingId && !error && slide && slide.levels.length > 0 && (
+          <SlideViewer slide={slide} />
+        )}
         {!loadingId && !slide && !error && <p>Choose a slide on the left.</p>}
       </main>
     </div>

@@ -94,6 +94,9 @@ function findPositions(header: Header): Map<string, number> {
   const items = Array.isArray(perFrame) ? perFrame : perFrame ? [perFrame] : [];
   items.forEach((item, frame) => {
     const plane = firstItem(item.PlanePositionSlideSequence);
+    if (!plane) {
+      return; // a frame without a position can't be placed, so leave it out
+    }
     const column =
       (plane.ColumnPositionInTotalImagePixelMatrix - 1) / header.Columns;
     const row = (plane.RowPositionInTotalImagePixelMatrix - 1) / header.Rows;

@@ -10,6 +10,8 @@ const JPEG_QUALITY = 90; // high enough that pathologists see no difference
 export type TileFormat = {
   compression: string; // "jpeg", "jpeg2000" or "uncompressed"
   photometric: string | null; // the colour model, e.g. "RGB"
+  bitsAllocated: number | null; // bits per colour value, e.g. 8
+  planarConfiguration: number | null; // 1 = all reds first, then greens, then blues
   tileWidth: number | null;
   tileHeight: number | null;
 };
@@ -22,9 +24,12 @@ export function canShow(format: TileFormat): boolean {
   if (format.compression === "jpeg" || format.compression === "jpeg2000") {
     return true;
   }
+  // Raw pixels: sharp needs 8 bits per value, with each pixel's colours side by side
   return (
     format.compression === "uncompressed" &&
-    RAW_CHANNELS[format.photometric ?? ""] !== undefined
+    RAW_CHANNELS[format.photometric ?? ""] !== undefined &&
+    format.bitsAllocated === 8 &&
+    format.planarConfiguration !== 1
   );
 }
 

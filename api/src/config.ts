@@ -1,7 +1,7 @@
 // All api settings in one place. Values come from environment variables,
 // with defaults that match compose.yaml for local development
 export const config = {
-  port: Number(process.env.PORT ?? 3000),
+  port: Number(process.env.PORT || 3000),
   s3: {
     endpoint: process.env.S3_ENDPOINT ?? "http://localhost:8333",
     region: process.env.S3_REGION ?? "eu-central-1",

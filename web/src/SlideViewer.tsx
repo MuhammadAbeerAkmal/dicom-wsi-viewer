@@ -23,10 +23,11 @@ const OVERVIEW_SIZE = 200;
 export default function SlideViewer({ slide }: { slide: Slide }) {
   const target = useRef<HTMLDivElement>(null);
 
-  // Build the map when the slide changes, and remove it when it goes away
+  // Build the map when the slide changes, and remove it when it goes away.
+  // dispose() also frees its tiles and event listeners
   useEffect(() => {
     const map = createMap(slide, target.current!);
-    return () => map.setTarget(undefined);
+    return () => map.dispose();
   }, [slide]);
 
   // Give the overview box the same shape as the slide, so it has no empty bars.

@@ -17,7 +17,6 @@ services:
       - "127.0.0.1:8888:8888" # file browser (development only)
     volumes:
       - storage-data:/data # slides survive container restarts
-
   seed:
     # One-off job: downloads the test slides and uploads them to storage
     build: ./scripts
@@ -32,10 +31,11 @@ services:
     volumes:
       - ./data/slides:/data/slides # downloaded slides are kept on disk
     restart: "no"
-
   api:
-    # Reads slide metadata (and later tiles) from storage
+    # Reads slides from storage and serves their tiles
     build: ./api
+    # A tiny init process, so "docker compose stop" ends the api at once, not after 10 s
+    init: true
     depends_on:
       - storage
     environment:
@@ -44,8 +44,8 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY:-wsi-viewer-dev-secret}
       S3_BUCKET: slides
     ports:
-      - "127.0.0.1:3000:3000" 
-      
+      # For development: call the api directly. The viewer itself goes through web
+      - "127.0.0.1:3000:3000"
   web:
     # The viewer: nginx serves the built React app and passes /api on to the api
     build: ./web

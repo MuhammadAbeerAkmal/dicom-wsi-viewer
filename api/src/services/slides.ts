@@ -51,12 +51,13 @@ async function loadSlide(id: string): Promise<Slide | null> {
   );
 
   // Sort each file into its group
+  const volumes: FileInfo[] = [];
   for (const file of files) {
     if (file === null) {
       continue;
     }
     if (file.imageType === "VOLUME" && file.width && file.height) {
-      slide.levels.push(file);
+      volumes.push(file);
     } else if (EXTRA_TYPES.includes(file.imageType ?? "")) {
       slide.extras.push(file);
     } else {
@@ -65,10 +66,17 @@ async function loadSlide(id: string): Promise<Slide | null> {
   }
 
   // Biggest level first: level 0 = full detail
-  slide.levels.sort(
-    (a, b) =>
-      (b.width ?? 0) * (b.height ?? 0) - (a.width ?? 0) * (a.height ?? 0),
-  );
+  // Widest level first: level 0 = full detail
+  volumes.sort((a, b) => (b.width ?? 0) - (a.width ?? 0));
+  // Keep one file per width. Several files can share a size (e.g. focal planes),
+  // but the viewer needs each zoom level to be smaller than the one before
+  for (const file of volumes) {
+    if (file.width === slide.levels.at(-1)?.width) {
+      slide.other.push(file.key);
+    } else {
+      slide.levels.push(file);
+    }
+  }
   return slide;
 }
 

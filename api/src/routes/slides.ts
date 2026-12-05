@@ -25,9 +25,8 @@ slidesRouter.get("/:id", async (req, res) => {
 
 // One tile by its number in the file, counted from 0
 slidesRouter.get("/:id/levels/:level/frames/:frame", async (req, res) => {
-  const level = await getLevel(req.params.id, req.params.level);
+  const level = await findLevel(res, req.params.id, req.params.level);
   if (!level) {
-    res.status(404).json({ error: "slide or level not found" });
     return;
   }
   const { frames } = await getFrameIndex(level.key);
@@ -37,9 +36,8 @@ slidesRouter.get("/:id/levels/:level/frames/:frame", async (req, res) => {
 // One tile by its place in the grid: column and row, from 0 at the top left
 // This is what the viewer asks for
 slidesRouter.get("/:id/levels/:level/tiles/:column/:row", async (req, res) => {
-  const level = await getLevel(req.params.id, req.params.level);
+  const level = await findLevel(res, req.params.id, req.params.level);
   if (!level) {
-    res.status(404).json({ error: "slide or level not found" });
     return;
   }
   const index = await getFrameIndex(level.key);
@@ -51,27 +49,41 @@ slidesRouter.get("/:id/levels/:level/tiles/:column/:row", async (req, res) => {
   await sendFrame(res, level, frame);
 });
 
-// One zoom level of a slide; level 0 is the most detailed
-async function getLevel(
+// One zoom level of a slide (level 0 is the most detailed), if its tiles can be shown.
+// Checked before any tile work, so unsupported files are never scanned.
+// When it returns null, it has already sent the error answer
+async function findLevel(
+  res: Response,
   id: string,
-  level: string,
-): Promise<FileInfo | undefined> {
+  levelNumber: string,
+): Promise<FileInfo | null> {
   const slide = await getSlide(id);
-  return slide?.levels[Number(level)];
+  const level = slide?.levels[Number(levelNumber)];
+  if (!level) {
+    res.status(404).json({ error: "slide or level not found" });
+    return null;
+  }
+  if (!canShow(level)) {
+    res.status(501).json({
+      error: `${level.compression} ${level.photometric ?? ""} tiles are not supported`,
+    });
+    return null;
+  }
+  return level;
 }
 
 // Send one frame as a JPEG picture
+// Send one frame as a JPEG picture
 async function sendFrame(res: Response, level: FileInfo, frame: Frame | null) {
-  if (!frame) {
+  // An empty frame would ask S3 for an invalid range, which can return the whole file
+  if (!frame || frame.length === 0) {
     res.status(404).json({ error: "tile not found" });
     return;
   }
   if (!canShow(level)) {
-    res
-      .status(501)
-      .json({
-        error: `${level.compression} ${level.photometric ?? ""} tiles are not supported`,
-      });
+    res.status(501).json({
+      error: `${level.compression} ${level.photometric ?? ""} tiles are not supported`,
+    });
     return;
   }
   const { bytes } = await readRange(
