@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { getSlide, listSlides, type Slide } from "./api";
-import SlideViewer from "./SlideViewer";
+import { getSlide, listSlides, type Slide } from "./api/slides";
+import SlideViewer from "./viewer/SlideViewer";
 
 // The whole viewer page: a slide menu on the left, the chosen slide on the right
 export default function App() {

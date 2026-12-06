@@ -83,3 +83,110 @@ body,
   width: var(--overview-width);
   height: var(--overview-height);
 }
+
+/* While a drawing tool is chosen, the mouse shows a cross */
+.viewer.drawing {
+  cursor: crosshair;
+}
+
+/* The drawing tools, floating at the top of the slide */
+.toolbar {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: Canvas;
+  box-shadow: 0 1px 4px #0004;
+}
+
+.toolbar button {
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.toolbar button:hover {
+  border-color: #8886;
+}
+
+.toolbar button[aria-pressed="true"] {
+  background: #2459a8;
+  color: white;
+}
+
+.annotation-panel {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  gap: 10px;
+  width: 200px;
+  padding: 12px;
+  border-radius: 8px;
+  background: Canvas;
+  box-shadow: 0 1px 4px #0004;
+}
+
+.annotation-panel label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.annotation-panel input {
+  padding: 6px 8px;
+  border: 1px solid #8886;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.annotation-panel .colors {
+  display: flex;
+  gap: 6px;
+}
+
+.annotation-panel .colors button {
+  width: 26px;
+  height: 26px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* The chosen colour gets a ring */
+.annotation-panel .colors button[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.annotation-panel .delete {
+  padding: 6px;
+  border: 1px solid #c0392b;
+  border-radius: 6px;
+  background: none;
+  color: #c0392b;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* "All changes saved" and similar, at the bottom in the middle */
+.save-status {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  translate: -50%;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: Canvas;
+  box-shadow: 0 1px 4px #0004;
+  font-size: 13px;
+}

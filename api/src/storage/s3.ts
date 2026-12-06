@@ -1,6 +1,8 @@
 import {
+  CreateBucketCommand,
   GetObjectCommand,
   ListObjectsV2Command,
+  PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { config } from "../config.js";
@@ -59,4 +61,65 @@ export async function readRange(key: string, start: number, end: number) {
   const bytes = await result.Body.transformToByteArray();
   const totalSize = Number(result.ContentRange?.split("/")[1] ?? bytes.length);
   return { bytes, totalSize };
+}
+
+// Read a small text file, e.g. JSON. null when the file (or its bucket) doesn't exist
+export async function readText(
+  bucket: string,
+  key: string,
+): Promise<string | null> {
+  try {
+    const result = await s3.send(
+      new GetObjectCommand({ Bucket: bucket, Key: key }),
+    );
+    return (await result.Body?.transformToString()) ?? null;
+  } catch (error) {
+    if (hasName(error, "NoSuchKey") || hasName(error, "NoSuchBucket")) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+// Write a small text file. Creates the bucket the first time it is needed
+export async function writeText(
+  bucket: string,
+  key: string,
+  text: string,
+  contentType: string,
+) {
+  const put = () =>
+    s3.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: text,
+        ContentType: contentType,
+      }),
+    );
+  try {
+    await put();
+  } catch (error) {
+    if (!hasName(error, "NoSuchBucket")) {
+      throw error;
+    }
+    await createBucket(bucket);
+    await put();
+  }
+}
+
+// Create a bucket; fine if another request just created it
+async function createBucket(bucket: string) {
+  try {
+    await s3.send(new CreateBucketCommand({ Bucket: bucket }));
+  } catch (error) {
+    if (!hasName(error, "BucketAlreadyOwnedByYou")) {
+      throw error;
+    }
+  }
+}
+
+// S3 errors are told apart by their name, e.g. "NoSuchKey"
+function hasName(error: unknown, name: string): boolean {
+  return error instanceof Error && error.name === name;
 }
