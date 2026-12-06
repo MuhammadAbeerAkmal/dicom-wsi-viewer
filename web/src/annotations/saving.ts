@@ -9,6 +9,9 @@ import {
 // Dragging a corner or typing a label changes a shape many times a second
 const SAVE_DELAY = 500;
 
+// How long "All changes saved" stays visible, in milliseconds
+const SAVED_VISIBLE = 2000;
+
 // Load a slide's saved shapes into `drawings`, then save after every change.
 // onStatus gets a short message for the user. Returns a function that stops it
 export function keepSaved(
@@ -20,10 +23,12 @@ export function keepSaved(
   let timer: number | undefined;
   // Saves run one after another, so an older save never overwrites a newer one
   let lastSave = Promise.resolve();
+  let hideTimer: number | undefined;
 
   // Tell the user, unless this slide is closed already
   function report(message: string) {
     if (!stopped) {
+      window.clearTimeout(hideTimer); // a newer message replaces a pending hide
       onStatus(message);
     }
   }
@@ -36,7 +41,10 @@ export function keepSaved(
     lastSave = lastSave
       .then(() => saveAnnotations(slideId, geoJson))
       .then(
-        () => report("All changes saved"),
+        () => {
+          report("All changes saved");
+          hideTimer = window.setTimeout(() => report(""), SAVED_VISIBLE);
+        },
         () => report("Could not save. It is tried again with your next change"),
       );
   }

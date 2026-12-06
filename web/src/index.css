@@ -29,6 +29,12 @@ body,
   margin: 0 0 12px;
 }
 
+.sidebar .hint {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
 .sidebar ul {
   display: grid;
   gap: 6px;
@@ -89,12 +95,19 @@ body,
   cursor: crosshair;
 }
 
-/* The drawing tools, floating at the top of the slide */
-.toolbar {
+.toolbar-area {
   position: absolute;
   top: 8px;
   left: 50%;
   transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.toolbar {
+  pointer-events: auto;
   display: flex;
   gap: 4px;
   padding: 4px;
@@ -120,6 +133,16 @@ body,
 .toolbar button[aria-pressed="true"] {
   background: #2459a8;
   color: white;
+}
+
+.tool-hint {
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: #000b;
+  color: white;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .annotation-panel {
@@ -189,4 +212,56 @@ body,
   background: Canvas;
   box-shadow: 0 1px 4px #0004;
   font-size: 13px;
+}
+
+/* The annotations of the open slide, under the slide list */
+.annotation-list {
+  margin-top: 24px;
+}
+
+.annotation-list h2 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.sidebar .annotation-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-color: transparent;
+  font-size: 14px;
+}
+
+.sidebar .annotation-list button:hover {
+  border-color: #8886;
+}
+
+.annotation-list .swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.annotation-list .swatch.point {
+  border-radius: 50%;
+}
+
+/* A long label is cut off with "…" */
+.annotation-list .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.annotation-list .area {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
 }

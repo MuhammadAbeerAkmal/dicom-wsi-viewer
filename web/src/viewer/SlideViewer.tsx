@@ -1,4 +1,5 @@
 import Map from "ol/Map";
+import type MapBrowserEvent from "ol/MapBrowserEvent";
 import View from "ol/View";
 import type Control from "ol/control/Control";
 import OverviewMap from "ol/control/OverviewMap";
@@ -10,11 +11,12 @@ import VectorLayer from "ol/layer/Vector";
 import Projection from "ol/proj/Projection";
 import ImageTile from "ol/source/ImageTile";
 import VectorSource from "ol/source/Vector";
-import type Feature from "ol/Feature";
+import Feature from "ol/Feature";
 import TileGrid from "ol/tilegrid/TileGrid";
 import "ol/ol.css";
 import { getUid } from "ol/util";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { SlideShapes } from "../annotations/AnnotationList";
 import AnnotationPanel from "../annotations/AnnotationPanel";
 import Toolbar from "../annotations/Toolbar";
 import { createEditing } from "../annotations/editing";
@@ -32,8 +34,15 @@ const OVERVIEW_SIZE = 200;
 // The map of the open slide, and the layer that holds the shapes drawn on it
 type Viewer = { map: Map; drawings: VectorSource };
 
-// Shows one slide with OpenLayers: drag to pan, scroll to zoom, or draw shapes
-export default function SlideViewer({ slide }: { slide: Slide }) {
+// Shows one slide with OpenLayers: drag to pan, scroll to zoom, or draw shapes.
+// onShapesChange hears about the shapes on the slide whenever they change
+export default function SlideViewer({
+  slide,
+  onShapesChange,
+}: {
+  slide: Slide;
+  onShapesChange: (shapes: SlideShapes | null) => void;
+}) {
   const target = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   const [tool, setTool] = useState<Tool>("navigate");
@@ -48,15 +57,62 @@ export default function SlideViewer({ slide }: { slide: Slide }) {
     const created = createViewer(slide, target.current!);
     viewer.current = created;
     const stopSaving = keepSaved(slide.id, created.drawings, setSaveStatus);
+    // Tell App which shapes there are, for the list in the sidebar.
+    // Sorted by id, which is the order they were added in
+    const reportShapes = () =>
+      onShapesChange({
+        shapes: created.drawings
+          .getFeatures()
+          .sort((a, b) => Number(getUid(a)) - Number(getUid(b))),
+        pixelSpacingMm: slide.levels[0].pixelSpacingMm,
+        zoomTo: (shape) => zoomTo(created.map, shape),
+      });
+    created.drawings.on("change", reportShapes);
+    reportShapes();
     return () => {
+      created.drawings.un("change", reportShapes);
+      onShapesChange(null);
       stopSaving();
       created.map.dispose();
       viewer.current = null;
     };
-  }, [slide]);
+  }, [slide, onShapesChange]);
+
+  // The move tool: click a shape (or its label) to zoom to it.
+  // Over a shape the mouse becomes a hand, so you can tell it is clickable
+  useEffect(() => {
+    const current = viewer.current;
+    const element = target.current;
+    if (!current || !element || tool !== "navigate") {
+      return;
+    }
+    const { map } = current;
+    const zoomToShape = (event: MapBrowserEvent) => {
+      const shape = map.forEachFeatureAtPixel(
+        event.pixel,
+        (feature) => feature,
+      );
+      if (shape instanceof Feature) {
+        zoomTo(map, shape);
+      }
+    };
+    const showHand = (event: MapBrowserEvent) => {
+      element.style.cursor = map.hasFeatureAtPixel(event.pixel)
+        ? "pointer"
+        : "";
+    };
+    map.on("click", zoomToShape);
+    map.on("pointermove", showHand);
+    return () => {
+      map.un("click", zoomToShape);
+      map.un("pointermove", showHand);
+      element.style.cursor = "";
+    };
+  }, [slide, tool]);
 
   // Switch the drawing tool: add the chosen one to the map, remove it again
-  // when another tool is chosen. Esc cancels a shape that is half drawn
+  // when another tool is chosen. Esc cancels a shape that is half drawn.
+  // A finished shape opens the panel at once, so it can get a label
   useEffect(() => {
     const current = viewer.current;
     const draw = current && createDraw(tool, current.drawings);
@@ -64,6 +120,13 @@ export default function SlideViewer({ slide }: { slide: Slide }) {
       return;
     }
     current.map.addInteraction(draw);
+    draw.on("drawend", ({ feature }) => {
+      setSelected(feature);
+      deleteSelected.current = () => {
+        current.drawings.removeFeature(feature);
+        setSelected(null);
+      };
+    });
     const cancelOnEsc = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         draw.abortDrawing();
@@ -73,6 +136,7 @@ export default function SlideViewer({ slide }: { slide: Slide }) {
     return () => {
       current.map.removeInteraction(draw);
       window.removeEventListener("keydown", cancelOnEsc);
+      setSelected(null);
     };
   }, [slide, tool]);
 
@@ -130,6 +194,19 @@ export default function SlideViewer({ slide }: { slide: Slide }) {
       )}
     </>
   );
+}
+
+// Zoom smoothly to a shape, with some room around it.
+// A point has no size, so zoom in to full detail, not further
+function zoomTo(map: Map, shape: Feature) {
+  const geometry = shape.getGeometry();
+  if (geometry) {
+    map.getView().fit(geometry.getExtent(), {
+      padding: [80, 80, 80, 80],
+      minResolution: 1,
+      duration: 400,
+    });
+  }
 }
 
 function createViewer(slide: Slide, target: HTMLElement): Viewer {
@@ -216,6 +293,10 @@ function createControls(
         zoom: 0,
       }),
       collapsed: false,
+      // The overview sits at the right edge, so the arrows point right to hide it
+      // and left to bring it back
+      collapseLabel: "›",
+      label: "‹",
       tipLabel: "Overview",
     }),
     // A button that zooms back out to the whole slide

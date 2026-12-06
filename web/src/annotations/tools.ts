@@ -13,7 +13,11 @@ export type Tool =
   | "point";
 
 export const TOOLS: { id: Tool; label: string; hint: string }[] = [
-  { id: "navigate", label: "Move", hint: "Drag to move, scroll to zoom" },
+  {
+    id: "navigate",
+    label: "Move",
+    hint: "Drag to move, scroll to zoom, click a shape to zoom to it",
+  },
   {
     id: "select",
     label: "Select",
