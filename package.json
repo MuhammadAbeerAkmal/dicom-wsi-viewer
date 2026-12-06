@@ -4,6 +4,7 @@
   "packageManager": "pnpm@12.26.0",
   "scripts": {
     "dev": "pnpm --parallel --recursive dev",
-    "build": "pnpm --recursive build"
+    "build": "pnpm --recursive build",
+    "test": "pnpm --recursive test"
   }
 }
