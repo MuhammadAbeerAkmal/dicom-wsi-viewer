@@ -1,5 +1,5 @@
 import { readHeader, summariseHeader } from "../dicom/header.js";
-import { listSlideFiles } from "../storage/s3.js";
+import { listSlideFiles, READY_MARKER } from "../storage/s3.js";
 import type { PixelData } from "../dicom/pixel-data.js";
 
 // What one file's header says, plus where its pixel data starts
@@ -18,13 +18,14 @@ export type Slide = {
 
 const EXTRA_TYPES = ["LABEL", "OVERVIEW", "THUMBNAIL"];
 
-// Read all headers of a slide and sort the files into a pyramid
-// Returns null if the slide doesn't exist
+// Returns null if the slide doesn't exist or is still being uploaded
 async function loadSlide(id: string): Promise<Slide | null> {
-  const keys = await listSlideFiles(id);
-  if (keys.length === 0) {
+  const allKeys = await listSlideFiles(id);
+  const marker = `${id}/${READY_MARKER}`;
+  if (!allKeys.includes(marker)) {
     return null;
   }
+  const keys = allKeys.filter((key) => key !== marker);
 
   const slide: Slide = {
     id,
@@ -91,9 +92,15 @@ export function getSlide(id: string): Promise<Slide | null> {
   if (!slide) {
     slide = loadSlide(id);
     cache.set(id, slide);
-    // Don't remember failures (e.g. storage was down) or missing slides: try again next time
+    // Don't remember failures (e.g. storage was down), missing slides, or slides
+    // with a file that couldn't be read (maybe a storage hiccup): try again next time.
+    // The cost: a file that is really broken is read again on every request
     slide
-      .then((result) => result ?? cache.delete(id))
+      .then((result) => {
+        if (!result || result.unreadable.length > 0) {
+          cache.delete(id);
+        }
+      })
       .catch(() => cache.delete(id));
   }
   return slide;

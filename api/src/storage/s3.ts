@@ -4,6 +4,7 @@ import {
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
+  paginateListObjectsV2,
 } from "@aws-sdk/client-s3";
 import { config } from "../config.js";
 
@@ -21,15 +22,28 @@ export const s3 = new S3Client({
   responseChecksumValidation: "WHEN_REQUIRED",
 });
 
+// The seed job uploads this file into a slide's folder last, after all its
+// DICOM files. Without it, the slide is missing or still being uploaded
+export const READY_MARKER = ".ready";
+
 // Each slide is a folder in the bucket, e.g. "Leica-4/"
-// Returns the folder names: ["3DHISTECH-1", "Leica-4", ...]
+// Returns the folders that have the marker: ["3DHISTECH-1", "Leica-4", ...]
 export async function listSlideIds(): Promise<string[]> {
-  const result = await s3.send(
-    new ListObjectsV2Command({ Bucket: config.s3.bucket, Delimiter: "/" }),
+  const ids: string[] = [];
+  // S3 answers at most 1000 files per request; the paginator asks for the rest
+  const pages = paginateListObjectsV2(
+    { client: s3 },
+    { Bucket: config.s3.bucket },
   );
-  return (result.CommonPrefixes ?? [])
-    .map((prefix) => prefix.Prefix?.replace(/\/$/, ""))
-    .filter((id): id is string => Boolean(id));
+  for await (const page of pages) {
+    for (const object of page.Contents ?? []) {
+      const key = object.Key ?? "";
+      if (key.endsWith(`/${READY_MARKER}`)) {
+        ids.push(key.slice(0, -READY_MARKER.length - 1));
+      }
+    }
+  }
+  return ids;
 }
 
 // All file keys of one slide, e.g. ["Leica-4/1.3.6...dcm", "Leica-4/DICOMDIR"]

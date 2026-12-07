@@ -34,13 +34,13 @@ In the viewer, OpenLayers treats the slide like a map: its units are pixels of t
 
 ## Deliberately beyond the requirements
 
-**Annotations are saved.** The requirements asks only to annotate, not to save. Annotations that are gone after a reload aren't useful, so they are stored in S3 next to the slides, in a standard format.
+**Annotations are saved.** The requirements ask only to annotate, not to save. Annotations that are gone after a reload aren't useful, so they are stored in S3 next to the slides, in a standard format.
 
 **The annotation list shows areas in mm².** Measuring a region, e.g. a tumour, is a common reason to draw one in pathology, and the DICOM header already contains everything needed to calculate it.
 
 ## What was cut, and what's next
 
-- **The first view of a zoom level can take a few seconds** while its frameindex is built. Next: build the index when a slide is uploaded, and store it.
+- **The first view of a zoom level can take seconds to minutes** on a large file without an offset table, while its frame index is built: the scan reads the whole file once. Next: read the Basic Offset Table first, or build the index when a slide is uploaded, and store it.
 - **JPEG 2000 is decoded on the api's main thread**, so one large decode delays other requests. Next: worker threads.
 - **One annotation file per slide, the last save wins.** Fine for one user. Next: PostgreSQL with PostGIS, one row per annotation, with history.
 - **No login or access control.** Next: authentication, and permissions per slide.

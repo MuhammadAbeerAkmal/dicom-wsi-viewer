@@ -77,6 +77,9 @@ seed_slide() {
   fi
 
   aws s3 sync "$target" "s3://$BUCKET/$name" --no-progress > /dev/null
+  # Uploaded last: the api only shows a slide once this marker is there,
+  # so nobody opens a slide that is still being uploaded
+  echo ready | aws s3 cp - "s3://$BUCKET/$name/.ready" > /dev/null
   log "$name: ready in the viewer"
 }
 
