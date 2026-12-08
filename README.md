@@ -37,7 +37,6 @@ Stop with `docker compose down`; add `-v` to also delete the stored slides and a
 
 If the full stack from "Quick start" is running, stop its api first with `docker compose stop api`, because both use port 3000.
 
-
 ```sh
 docker compose up -d storage seed
 pnpm install
@@ -45,8 +44,6 @@ pnpm dev
 ```
 
 This starts only the storage and the slide download in Docker, and runs the api (http://localhost:3000) and the viewer (http://localhost:5173) on your computer. Open http://localhost:5173.
-
-If the full stack from "Quick start" is running, stop its api first with `docker compose stop api`, because both use port 3000.
 
 | Command                  | What it does                   |
 | ------------------------ | ------------------------------ |
