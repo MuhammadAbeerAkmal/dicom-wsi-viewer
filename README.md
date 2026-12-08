@@ -35,6 +35,9 @@ Stop with `docker compose down`; add `-v` to also delete the stored slides and a
 
 **Prerequisite:** Node.js 24 and pnpm (run `corepack enable` once to get the right pnpm version). The storage and the test slides still run in Docker.
 
+If the full stack from "Quick start" is running, stop its api first with `docker compose stop api`, because both use port 3000.
+
+
 ```sh
 docker compose up -d storage seed
 pnpm install
